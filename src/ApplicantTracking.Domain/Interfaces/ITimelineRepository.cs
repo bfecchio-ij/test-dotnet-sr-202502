@@ -1,7 +1,10 @@
+using System.Threading.Tasks;
+using ApplicantTracking.Domain.Entities;
+
 namespace ApplicantTracking.Domain.Interfaces
 {
-    public class ITimelineRepository
+    public interface ITimelineRepository
     {
-        
+        Task AddAsync(Timeline timeline);
     }
 }
