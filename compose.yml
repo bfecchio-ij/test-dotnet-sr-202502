@@ -1,4 +1,14 @@
 services:
-  test.db:
+  sqlserver:
     image: mcr.microsoft.com/mssql/server:2019-latest
-    container_name: test.db
+    container_name: applicanttracking.db
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "yourStrong(!)Password"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+
+volumes:
+  sqlserver-data:
