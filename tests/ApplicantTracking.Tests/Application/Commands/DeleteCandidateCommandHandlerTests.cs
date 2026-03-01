@@ -9,85 +9,88 @@ using MediatR;
 using Moq;
 using Xunit;
 
-public class DeleteCandidateCommandHandlerTests
+namespace ApplicantTracking.Tests.Application.Candidates.Commands
 {
-    private readonly Mock<ICandidateRepository> _repositoryMock;
-    private readonly Mock<IUnitOfWork> _unitOfWorkMock;
-    private readonly Mock<IMediator> _mediatorMock;
-    private readonly Mock<ICandidateSerializer> _serializerMock;
-
-    private readonly DeleteCandidateCommandHandler _handler;
-
-    public DeleteCandidateCommandHandlerTests()
+    public class DeleteCandidateCommandHandlerTests
     {
-        _repositoryMock = new Mock<ICandidateRepository>();
-        _unitOfWorkMock = new Mock<IUnitOfWork>();
-        _mediatorMock = new Mock<IMediator>();
-        _serializerMock = new Mock<ICandidateSerializer>();
+        private readonly Mock<ICandidateRepository> _repositoryMock;
+        private readonly Mock<IUnitOfWork> _unitOfWorkMock;
+        private readonly Mock<IMediator> _mediatorMock;
+        private readonly Mock<ICandidateSerializer> _serializerMock;
 
-        _handler = new DeleteCandidateCommandHandler(
-            _repositoryMock.Object,
-            _unitOfWorkMock.Object,
-            _mediatorMock.Object,
-            _serializerMock.Object);
-    }
+        private readonly DeleteCandidateCommandHandler _handler;
 
-    [Fact]
-    public async Task Should_Throw_When_Candidate_Not_Found()
-    {
-        // Arrange
-        var command = new DeleteCandidateCommand(1);
+        public DeleteCandidateCommandHandlerTests()
+        {
+            _repositoryMock = new Mock<ICandidateRepository>();
+            _unitOfWorkMock = new Mock<IUnitOfWork>();
+            _mediatorMock = new Mock<IMediator>();
+            _serializerMock = new Mock<ICandidateSerializer>();
 
-        _repositoryMock
-            .Setup(r => r.GetByIdAsync(
-                command.IdCandidate,
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Candidate)null);
+            _handler = new DeleteCandidateCommandHandler(
+                _repositoryMock.Object,
+                _unitOfWorkMock.Object,
+                _mediatorMock.Object,
+                _serializerMock.Object);
+        }
 
-        // Act & Assert
-        await Assert.ThrowsAsync<CandidateNotFoundException>(() =>
-            _handler.Handle(command, CancellationToken.None));
+        [Fact]
+        public async Task Should_Throw_When_Candidate_Not_Found()
+        {
+            // Arrange
+            var command = new DeleteCandidateCommand(1);
 
-        _repositoryMock.Verify(r => r.Remove(It.IsAny<Candidate>()), Times.Never);
-        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-        _mediatorMock.Verify(m => m.Publish(It.IsAny<INotification>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
+            _repositoryMock
+                .Setup(r => r.GetByIdAsync(
+                    command.IdCandidate,
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync((Candidate)null);
 
-    [Fact]
-    public async Task Should_Remove_Candidate_And_Save_When_Found()
-    {
-        // Arrange
-        var command = new DeleteCandidateCommand(1);
+            // Act & Assert
+            await Assert.ThrowsAsync<CandidateNotFoundException>(() =>
+                _handler.Handle(command, CancellationToken.None));
 
-        var candidate = new Candidate(
-            "Andrei",
-            "Castro",
-            DateTime.Now.AddYears(-25),
-            "andrei@email.com");
+            _repositoryMock.Verify(r => r.Remove(It.IsAny<Candidate>()), Times.Never);
+            _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+            _mediatorMock.Verify(m => m.Publish(It.IsAny<INotification>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
 
-        typeof(Candidate)
-            .GetProperty("IdCandidate")
-            ?.SetValue(candidate, 1);
+        [Fact]
+        public async Task Should_Remove_Candidate_And_Save_When_Found()
+        {
+            // Arrange
+            var command = new DeleteCandidateCommand(1);
 
-        _repositoryMock
-            .Setup(r => r.GetByIdAsync(
-                command.IdCandidate,
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(candidate);
+            var candidate = new Candidate(
+                "Andrei",
+                "Castro",
+                DateTime.Now.AddYears(-25),
+                "andrei@email.com");
 
-        // Act
-        await _handler.Handle(command, CancellationToken.None);
+            typeof(Candidate)
+                .GetProperty("IdCandidate")
+                ?.SetValue(candidate, 1);
 
-        // Assert
-        _repositoryMock.Verify(r => r.Remove(candidate), Times.Once);
+            _repositoryMock
+                .Setup(r => r.GetByIdAsync(
+                    command.IdCandidate,
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(candidate);
 
-        _mediatorMock.Verify(m => m.Publish(
-            It.IsAny<INotification>(),
-            It.IsAny<CancellationToken>()),
-            Times.Once);
+            // Act
+            await _handler.Handle(command, CancellationToken.None);
 
-        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(
-            It.IsAny<CancellationToken>()),
-            Times.Once);
+            // Assert
+            _repositoryMock.Verify(r => r.Remove(candidate), Times.Once);
+
+            _mediatorMock.Verify(m => m.Publish(
+                It.IsAny<INotification>(),
+                It.IsAny<CancellationToken>()),
+                Times.Once);
+
+            _unitOfWorkMock.Verify(u => u.SaveChangesAsync(
+                It.IsAny<CancellationToken>()),
+                Times.Once);
+        }
     }
 }
